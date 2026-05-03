@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Glam AI Image Prompt Generator</title>
+  <style>
+    :root{
+      --bg:#080914;
+      --panel:#111426;
+      --panel2:#161a31;
+      --text:#f8f7ff;
+      --muted:#b9b8c9;
+      --gold:#ffd56a;
+      --pink:#ff4fc3;
+      --blue:#3f7cff;
+      --red:#ff2f55;
+      --line:rgba(255,255,255,.12);
+      --glow:0 0 24px rgba(255,79,195,.28), 0 0 42px rgba(63,124,255,.18);
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Inter, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(255,79,195,.22), transparent 32%),
+        radial-gradient(circle at top right, rgba(63,124,255,.24), transparent 30%),
+        radial-gradient(circle at bottom, rgba(255,213,106,.14), transparent 35%),
+        var(--bg);
+      padding:28px 16px;
+    }
+
+    .wrap{
+      max-width:1180px;
+      margin:0 auto;
+    }
+
+    .hero{
+      text-align:center;
+      padding:28px 18px 24px;
+      border:1px solid var(--line);
+      border-radius:28px;
+      background:linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      box-shadow:var(--glow);
+      margin-bottom:18px;
+    }
+
+    h1{
+      margin:0 0 10px;
+      font-size:clamp(2rem, 5vw, 4rem);
+      line-height:1;
+      letter-spacing:-.04em;
+      background:linear-gradient(90deg, #fff, var(--gold), var(--pink), #fff);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+    }
+
+    .tagline{
+      margin:0;
+      font-size:clamp(1rem, 2.3vw, 1.35rem);
+      color:#fff;
+      font-weight:800;
+      text-shadow:0 0 14px rgba(255,255,255,.25);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+      align-items:start;
+    }
+
+    @media(max-width:900px){
+      .grid{grid-template-columns:1fr}
+    }
+
+    .card{
+      border:1px solid var(--line);
+      border-radius:24px;
+      background:rgba(17,20,38,.88);
+      box-shadow:0 18px 45px rgba(0,0,0,.28);
+      padding:18px;
+      backdrop-filter:blur(12px);
+    }
+
+    .card h2{
+      margin:0 0 14px;
+      font-size:1.25rem;
+    }
+
+    .mini{
+      color:var(--muted);
+      font-size:.92rem;
+      line-height:1.45;
+      margin:-6px 0 14px;
+    }
+
+    .form-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:14px;
+    }
+
+    @media(max-width:640px){
+      .form-grid{grid-template-columns:1fr}
+    }
+
+    label{
+      display:block;
+      font-size:.86rem;
+      font-weight:800;
+      margin:0 0 7px;
+      color:#fff;
+    }
+
+    select,
+    input,
+    textarea{
+      width:100%;
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.07);
+      color:var(--text);
+      border-radius:16px;
+      padding:12px 13px;
+      outline:none;
+      font-size:.96rem;
+    }
+
+    option{
+      color:#111;
+      background:#fff;
+    }
+
+    textarea{
+      min-height:96px;
+      resize:vertical;
+      line-height:1.45;
+    }
+
+    select:focus,
+    input:focus,
+    textarea:focus{
+      border-color:var(--pink);
+      box-shadow:0 0 0 4px rgba(255,79,195,.14);
+    }
+
+    .full{grid-column:1 / -1}
+
+    .upload{
+      border:1px dashed rgba(255,255,255,.26);
+      background:rgba(255,255,255,.05);
+      border-radius:20px;
+      padding:14px;
+      margin-bottom:14px;
+    }
+
+    .preview{
+      display:none;
+      margin-top:12px;
+      width:100%;
+      max-height:220px;
+      object-fit:cover;
+      border-radius:18px;
+      border:1px solid var(--line);
+    }
+
+    .toggle-row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      background:rgba(255,255,255,.055);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:12px 14px;
+      margin:14px 0;
+    }
+
+    .toggle-row span{
+      color:var(--muted);
+      font-size:.9rem;
+    }
+
+    .switch{
+      position:relative;
+      width:56px;
+      height:30px;
+      flex:0 0 auto;
+    }
+
+    .switch input{display:none}
+
+    .slider{
+      position:absolute;
+      inset:0;
+      cursor:pointer;
+      background:rgba(255,255,255,.16);
+      border-radius:999px;
+      transition:.2s;
+    }
+
+    .slider:before{
+      content:"";
+      position:absolute;
+      height:23px;
+      width:23px;
+      left:4px;
+      top:3.5px;
+      background:#fff;
+      border-radius:50%;
+      transition:.2s;
+    }
+
+    .switch input:checked + .slider{
+      background:linear-gradient(90deg, var(--pink), var(--blue));
+      box-shadow:0 0 16px rgba(255,79,195,.35);
+    }
+
+    .switch input:checked + .slider:before{
+      transform:translateX(25px);
+    }
+
+    #characterSection{
+      display:none;
+      border-top:1px solid var(--line);
+      margin-top:14px;
+      padding-top:14px;
+    }
+
+    .buttons{
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      gap:10px;
+      margin-top:16px;
+    }
+
+    @media(max-width:780px){
+      .buttons{grid-template-columns:1fr 1fr}
+      .buttons button:first-child{grid-column:1 / -1}
+    }
+
+    button{
+      border:0;
+      border-radius:16px;
+      padding:13px 12px;
+      font-weight:900;
+      color:#090915;
+      cursor:pointer;
+      background:#fff;
+      transition:.18s transform, .18s filter;
+    }
+
+    button:hover{
+      transform:translateY(-1px);
+      filter:brightness(1.08);
+    }
+
+    .generate{
+      background:linear-gradient(90deg, var(--gold), #fff1b6);
+    }
+
+    .copy{
+      background:linear-gradient(90deg, #ff75d8, #ffc2ef);
+    }
+
+    .clear{
+      background:linear-gradient(90deg, #d9ddff, #ffffff);
+    }
+
+    .random{
+      background:linear-gradient(90deg, #7da3ff, #d7e2ff);
+    }
+
+    .save{
+      background:linear-gradient(90deg, #6effc2, #d2ffea);
+    }
+
+    .output{
+      min-height:360px;
+      white-space:pre-wrap;
+      line-height:1.6;
+      background:rgba(0,0,0,.28);
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:16px;
+      color:#fff;
+      overflow:auto;
+    }
+
+    .saved-list{
+      display:grid;
+      gap:10px;
+      margin-top:12px;
+      max-height:340px;
+      overflow:auto;
+    }
+
+    .saved-item{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.055);
+      border-radius:16px;
+      padding:12px;
+      cursor:pointer;
+      color:var(--muted);
+      line-height:1.4;
+    }
+
+    .saved-item:hover{
+      border-color:rgba(255,213,106,.55);
+      background:rgba(255,213,106,.08);
+    }
+
+    footer{
+      text-align:center;
+      color:var(--muted);
+      padding:20px 10px 4px;
+      font-size:.9rem;
+      text-transform:lowercase;
+    }
+
+    .toast{
+      position:fixed;
+      bottom:18px;
+      left:50%;
+      transform:translateX(-50%);
+      background:#fff;
+      color:#090915;
+      padding:12px 16px;
+      border-radius:999px;
+      font-weight:900;
+      display:none;
+      box-shadow:0 12px 35px rgba(0,0,0,.35);
+      z-index:10;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>AI Image Prompt Generator</h1>
+      <p class="tagline">✨Scroll-Stopping Content • Premium Images • Because We’re Not Here to Look Broke ✨</p>
+    </section>
+
+    <main class="grid">
+      <section class="card">
+        <h2>Build Your Prompt</h2>
+        <p class="mini">Pick a few options, add custom notes if you want, then generate. Simple. No prompt chaos.</p>
+
+        <div class="upload">
+          <label for="referenceImage">Optional Reference Image</label>
+          <input type="file" id="referenceImage" accept="image/*" />
+          <p class="mini" style="margin:10px 0 0;">When uploaded, the prompt will tell the AI to match the reference style, lighting, mood, colors, and composition energy without explaining it.</p>
+          <img id="imagePreview" class="preview" alt="Reference preview" />
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label for="artStyle">Art Style</label>
+            <select id="artStyle">
+              <option value="">None</option>
+              <option>Realistic cinematic editorial</option>
+              <option>Luxury lifestyle photography</option>
+              <option>Faith-based spiritual poster</option>
+              <option>Cozy morning affirmation poster</option>
+              <option>Bold social media quote poster</option>
+              <option>Premium digital illustration</option>
+              <option>Hyper-realistic glamour portrait</option>
+              <option>Clean commercial product mockup</option>
+              <option>Soft feminine devotional artwork</option>
+              <option>Urban luxury poster design</option>
+              <option>High-end coffee shop aesthetic</option>
+              <option>Pink glam motivational poster</option>
+              <option>Purple peace-and-coffee poster</option>
+              <option>Magazine cover style</option>
+              <option>Modern Canva-ready graphic</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="scene">Scene / Background</label>
+            <select id="scene">
+              <option value="">None</option>
+              <option>luxury living room with candles and pillows</option>
+              <option>pink cozy bedroom with neon signs</option>
+              <option>bright window morning scene</option>
+              <option>coffee shop table with flowers and notebook</option>
+              <option>glam vanity room with mirror lights</option>
+              <option>soft devotional desk with Bible and coffee</option>
+              <option>modern city apartment at sunrise</option>
+              <option>royal purple lounge with butterflies</option>
+              <option>black and red luxury lounge</option>
+              <option>cream and gold peaceful prayer corner</option>
+              <option>minimal clean studio background</option>
+              <option>boutique product display scene</option>
+              <option>cozy couch scene with blanket</option>
+              <option>floral breakfast table setup</option>
+              <option>custom background from notes</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="lighting">Lighting</label>
+            <select id="lighting">
+              <option value="">None</option>
+              <option>soft golden morning light</option>
+              <option>dramatic cinematic glow</option>
+              <option>pink neon glow</option>
+              <option>purple heavenly beam lighting</option>
+              <option>warm candlelight</option>
+              <option>bright window light</option>
+              <option>moody luxury lighting</option>
+              <option>sparkling glam highlights</option>
+              <option>soft dreamy backlight</option>
+              <option>high-contrast editorial lighting</option>
+              <option>sunrise glow with gentle haze</option>
+              <option>clean studio lighting</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="mood">Mood</label>
+            <select id="mood">
+              <option value="">None</option>
+              <option>peaceful and uplifting</option>
+              <option>soft feminine and cozy</option>
+              <option>bold confident and sassy</option>
+              <option>faith-filled and grateful</option>
+              <option>calm coffee morning vibes</option>
+              <option>luxury boss energy</option>
+              <option>romantic and dreamy</option>
+              <option>protective peaceful energy</option>
+              <option>sweet, stylish, and motivational</option>
+              <option>dramatic and empowering</option>
+              <option>clean, modern, and premium</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="colors">Colors</label>
+            <select id="colors">
+              <option value="">None</option>
+              <option>pink, rose gold, cream, and white</option>
+              <option>purple, lavender, black, and white</option>
+              <option>black, red, silver, and white</option>
+              <option>royal blue, gold, and black</option>
+              <option>cream, gold, blush, and brown</option>
+              <option>hot pink, neon pink, and glitter accents</option>
+              <option>coffee brown, tan, cream, and gold</option>
+              <option>soft gold, ivory, and champagne</option>
+              <option>deep purple, gold, and candlelight</option>
+              <option>black, gold, red, and storm gray</option>
+              <option>custom colors from notes</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="camera">Camera Angle</label>
+            <select id="camera">
+              <option value="">None</option>
+              <option>full body head-to-toe framing</option>
+              <option>centered editorial portrait</option>
+              <option>three-quarter lifestyle portrait</option>
+              <option>wide poster composition</option>
+              <option>close-up beauty portrait</option>
+              <option>over-the-table coffee shot</option>
+              <option>slightly low angle power pose</option>
+              <option>soft eye-level cozy shot</option>
+              <option>product mockup front view</option>
+              <option>vertical 9:16 social media poster</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="timeOfDay">Time of Day</label>
+            <select id="timeOfDay">
+              <option value="">None</option>
+              <option>early morning</option>
+              <option>sunrise</option>
+              <option>golden hour</option>
+              <option>midday bright light</option>
+              <option>late afternoon</option>
+              <option>sunset</option>
+              <option>night with dramatic glow</option>
+              <option>cozy candlelit evening</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="textOverlay">Text Overlay</label>
+            <input id="textOverlay" type="text" placeholder='Example: “Good Morning” or “Protect Your Peace”' />
+          </div>
+
+          <div class="full">
+            <label for="customNotes">Custom Notes</label>
+            <textarea id="customNotes" placeholder="Add anything special: butterflies, mug text, flowers, prayer text, no watermarks, brand colors, etc."></textarea>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Optional Character</strong><br>
+            <span>Turn this on only when your image needs a person.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="needsCharacter" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <section id="characterSection">
+          <div class="form-grid">
+            <div>
+              <label for="gender">Gender</label>
+              <select id="gender">
+                <option value="">None</option>
+                <option>woman</option>
+                <option>man</option>
+                <option>couple</option>
+                <option>mother and child</option>
+                <option>family</option>
+                <option>custom character from notes</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="skinTone">Skin Tone</label>
+              <select id="skinTone">
+                <option value="">None</option>
+                <option>deep brown skin</option>
+                <option>warm caramel skin</option>
+                <option>golden brown skin</option>
+                <option>mocha skin tone</option>
+                <option>rich ebony skin</option>
+                <option>fair skin</option>
+                <option>olive skin</option>
+                <option>custom skin tone from notes</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="hair">Hair</label>
+              <select id="hair">
+                <option value="">None</option>
+                <option>long black curls</option>
+                <option>natural afro puff</option>
+                <option>short purple pixie cut</option>
+                <option>blonde curly updo</option>
+                <option>sleek straight hair</option>
+                <option>braids</option>
+                <option>soft waves</option>
+                <option>natural TWA</option>
+                <option>custom hair from notes</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="outfit">Outfit</label>
+              <select id="outfit">
+                <option value="">None</option>
+                <option>pink cozy lounge set</option>
+                <option>panda print pajamas</option>
+                <option>purple off-shoulder sweater</option>
+                <option>floral sweater and jeans</option>
+                <option>luxury satin robe</option>
+                <option>elegant gown</option>
+                <option>casual coffee shop outfit</option>
+                <option>boss-lady blazer outfit</option>
+                <option>custom outfit from notes</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <div class="buttons">
+          <button class="generate" onclick="generatePrompt()">Generate</button>
+          <button class="copy" onclick="copyPrompt()">Copy</button>
+          <button class="clear" onclick="clearAll()">Clear</button>
+          <button class="random" onclick="randomizePrompt()">Random</button>
+          <button class="save" onclick="savePrompt()">Save</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Your Prompt</h2>
+        <div id="promptOutput" class="output">Your generated prompt will show here.</div>
+
+        <h2 style="margin-top:18px;">Saved Prompts</h2>
+        <p class="mini">Click any saved prompt to reuse it.</p>
+        <div id="savedList" class="saved-list"></div>
+      </section>
+    </main>
+
+    <footer>all rights reserved by glamorousgrammyglowup</footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const ids = [
+    "artStyle","scene","lighting","mood","colors","camera","timeOfDay",
+    "textOverlay","customNotes","gender","skinTone","hair","outfit"
+  ];
+
+  const promptOutput = document.getElementById("promptOutput");
+  const needsCharacter = document.getElementById("needsCharacter");
+  const characterSection = document.getElementById("characterSection");
+  const referenceImage = document.getElementById("referenceImage");
+  const imagePreview = document.getElementById("imagePreview");
+  const savedList = document.getElementById("savedList");
+
+  let referenceUploaded = false;
+
+  needsCharacter.addEventListener("change", () => {
+    characterSection.style.display = needsCharacter.checked ? "block" : "none";
+  });
+
+  referenceImage.addEventListener("change", e => {
+    const file = e.target.files[0];
+    referenceUploaded = !!file;
+
+    if(file){
+      const reader = new FileReader();
+      reader.onload = event => {
+        imagePreview.src = event.target.result;
+        imagePreview.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    } else {
+      imagePreview.style.display = "none";
+      imagePreview.src = "";
+    }
+  });
+
+  function val(id){
+    return document.getElementById(id).value.trim();
+  }
+
+  function addLine(lines, label, value){
+    if(value) lines.push(`${label}: ${value}.`);
+  }
+
+  function generatePrompt(){
+    const lines = [];
+
+    lines.push("Create a high-quality realistic cinematic AI image.");
+
+    if(referenceUploaded){
+      lines.push("Use the uploaded reference image to match the style, lighting, mood, color feel, composition energy, and overall visual look. Do not explain the reference analysis. Apply it naturally.");
+    }
+
+    addLine(lines, "Art style", val("artStyle"));
+    addLine(lines, "Scene/background", val("scene"));
+    addLine(lines, "Lighting", val("lighting"));
+    addLine(lines, "Mood", val("mood"));
+    addLine(lines, "Color palette", val("colors"));
+    addLine(lines, "Camera/framing", val("camera"));
+    addLine(lines, "Time of day", val("timeOfDay"));
+
+    if(needsCharacter.checked){
+      const characterParts = [val("gender"), val("skinTone"), val("hair"), val("outfit")].filter(Boolean);
+      if(characterParts.length){
+        lines.push(`Main character: ${characterParts.join(", ")}.`);
+      }
+      lines.push("Character framing rule: default to full body head-to-toe, visible feet, no cut-off shoes, no cropped legs, no half-body unless specifically requested.");
+    }
+
+    if(val("textOverlay")){
+      lines.push(`Add bold readable text: "${val("textOverlay")}".`);
+      lines.push("Typography rule: keep text clean, readable, correctly spelled, balanced, and not covering the face or important details.");
+    }
+
+    addLine(lines, "Custom notes", val("customNotes"));
+
+    lines.push("Make it polished, detailed, realistic, premium, social-media-ready, visually balanced, and scroll-stopping.");
+    lines.push("Avoid blurry details, messy text, extra fingers, distorted hands, warped faces, duplicate limbs, random logos, watermarks, low-resolution details, and cluttered layouts.");
+
+    promptOutput.textContent = lines.join("\n\n");
+  }
+
+  function copyPrompt(){
+    const text = promptOutput.textContent.trim();
+    if(!text || text === "Your generated prompt will show here."){
+      showToast("Generate a prompt first");
+      return;
+    }
+
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("Prompt copied");
+    }).catch(() => {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      temp.remove();
+      showToast("Prompt copied");
+    });
+  }
+
+  function clearAll(){
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.value = "";
+    });
+
+    needsCharacter.checked = false;
+    characterSection.style.display = "none";
+    referenceImage.value = "";
+    imagePreview.src = "";
+    imagePreview.style.display = "none";
+    referenceUploaded = false;
+    promptOutput.textContent = "Your generated prompt will show here.";
+    showToast("Cleared");
+  }
+
+  function randomChoice(selectId){
+    const el = document.getElementById(selectId);
+    const options = Array.from(el.options).filter(o => o.value !== "");
+    if(options.length){
+      el.selectedIndex = Math.floor(Math.random() * options.length) + 1;
+    }
+  }
+
+  function randomizePrompt(){
+    const coreSelects = ["artStyle","scene","lighting","mood","colors","camera","timeOfDay"];
+    coreSelects.forEach(randomChoice);
+
+    const characterChance = Math.random() > 0.45;
+    needsCharacter.checked = characterChance;
+    characterSection.style.display = characterChance ? "block" : "none";
+
+    if(characterChance){
+      ["gender","skinTone","hair","outfit"].forEach(randomChoice);
+    } else {
+      ["gender","skinTone","hair","outfit"].forEach(id => document.getElementById(id).value = "");
+    }
+
+    const textIdeas = [
+      "Good Morning",
+      "Protect Your Peace",
+      "Wake Up With A Grateful Heart",
+      "Coffee, Confidence & Calm Vibes",
+      "Choose Peace Today",
+      "She Is Covered In Grace",
+      "Focus. Grow. Glow.",
+      "New Day. Fresh Mindset.",
+      "Rise, Shine, and Be Kind",
+      "Blessed And Unbothered"
+    ];
+
+    document.getElementById("textOverlay").value = textIdeas[Math.floor(Math.random() * textIdeas.length)];
+    document.getElementById("customNotes").value = "";
+    generatePrompt();
+    showToast("Random prompt created");
+  }
+
+  function savePrompt(){
+    const text = promptOutput.textContent.trim();
+    if(!text || text === "Your generated prompt will show here."){
+      showToast("Generate a prompt first");
+      return;
+    }
+
+    const saved = JSON.parse(localStorage.getItem("glamSavedPrompts") || "[]");
+    saved.unshift(text);
+    localStorage.setItem("glamSavedPrompts", JSON.stringify(saved.slice(0, 20)));
+    renderSaved();
+    showToast("Prompt saved");
+  }
+
+  function renderSaved(){
+    const saved = JSON.parse(localStorage.getItem("glamSavedPrompts") || "[]");
+    savedList.innerHTML = "";
+
+    if(saved.length === 0){
+      savedList.innerHTML = '<div class="saved-item">No saved prompts yet.</div>';
+      return;
+    }
+
+    saved.forEach((prompt, index) => {
+      const item = document.createElement("div");
+      item.className = "saved-item";
+      item.textContent = `${index + 1}. ${prompt.slice(0, 170)}${prompt.length > 170 ? "..." : ""}`;
+      item.onclick = () => {
+        promptOutput.textContent = prompt;
+        showToast("Saved prompt loaded");
+      };
+      savedList.appendChild(item);
+    });
+  }
+
+  function showToast(message){
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.style.display = "block";
+    setTimeout(() => toast.style.display = "none", 1600);
+  }
+
+  renderSaved();
+</script>
+</body>
+</html>
